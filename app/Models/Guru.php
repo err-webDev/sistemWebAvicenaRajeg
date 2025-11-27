@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\MataPelajaran;
+use App\Models\JadwalUjian;
 
 class Guru extends Model
 {
@@ -14,13 +16,27 @@ class Guru extends Model
     protected $fillable = [
         'nip',
         'nama_lengkap',
+        'mata_pelajaran_id',
         'email',
+        'jenis_kelamin',
+        'tanggal_lahir',
+        'tempat_lahir',
         'no_telepon'
+    ];
+
+    protected $casts = [
+        'tanggal_lahir' => 'date',
     ];
 
     /**
      * Relationship: Guru mengawasi banyak Jadwal Ujian
      */
+
+    public function mataPelajaran()
+    {
+        return $this->belongsTo(MataPelajaran::class);
+    }
+
     public function jadwalUjians()
     {
         return $this->hasMany(JadwalUjian::class);

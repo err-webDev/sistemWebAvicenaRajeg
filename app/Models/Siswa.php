@@ -13,10 +13,17 @@ class Siswa extends Model
 
     protected $fillable = [
         'nis',
-        'nisn',
         'nama_lengkap',
         'kelas_id',
-        'jenis_kelamin'
+        'jenis_kelamin',
+        'tempat_lahir',
+        'tanggal_lahir',
+        'email',
+        'no_telepon', 
+    ];
+
+    protected $casts = [
+        'tanggal_lahir' => 'date',
     ];
 
     /**
@@ -135,8 +142,7 @@ class Siswa extends Model
     public function scopeSearch($query, $search)
     {
         return $query->where('nama_lengkap', 'like', "%{$search}%")
-                    ->orWhere('nis', 'like', "%{$search}%")
-                    ->orWhere('nisn', 'like', "%{$search}%");
+                    ->orWhere('nis', 'like', "%{$search}%");
     }
 
     /**

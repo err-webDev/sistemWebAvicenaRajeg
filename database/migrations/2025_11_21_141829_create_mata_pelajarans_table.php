@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('nama_mapel');
             $table->integer('durasi_ujian')->default(90); // dalam menit
             $table->foreignId('jurusan_id')->nullable()->constrained();
+            $table->enum('jenis', ['Wajib', 'Peminatan', 'Muatan Lokal'])->default('Wajib');
             $table->timestamps();
         });
     }

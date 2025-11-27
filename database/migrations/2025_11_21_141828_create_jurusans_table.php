@@ -15,7 +15,6 @@ return new class extends Migration
             $table->id();
             $table->string('kode_jurusan')->unique();
             $table->string('nama_jurusan');
-            $table->text('deskripsi')->nullable();
             $table->timestamps();
         });
     }

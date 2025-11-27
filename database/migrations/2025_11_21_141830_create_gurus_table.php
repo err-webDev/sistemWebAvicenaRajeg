@@ -16,6 +16,10 @@ return new class extends Migration
             $table->string('nip')->unique();
             $table->string('nama_lengkap');
             $table->string('email')->unique();
+            $table->foreignId('mata_pelajaran_id')->constrained();
+            $table->enum('jenis_kelamin', ['L', 'P']);
+            $table->string('tempat_lahir');
+            $table->date('tanggal_lahir');
             $table->string('no_telepon')->nullable();
             $table->timestamps();
         });

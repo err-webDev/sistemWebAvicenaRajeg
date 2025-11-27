@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('jurusan_id')->constrained()->onDelete('cascade');
             $table->string('nama_kelas');
-            $table->integer('tingkat'); // 10, 11, 12
+            $table->string('tingkat'); // 10, 11, 12 varchar
             $table->integer('kapasitas')->default(36);
             $table->timestamps();
         });

@@ -4,6 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Jurusan;
+use App\Models\JadwalUjian;
+use App\Models\Guru;
 
 class MataPelajaran extends Model
 {
@@ -15,7 +18,10 @@ class MataPelajaran extends Model
         'kode_mapel',
         'nama_mapel',
         'durasi_ujian',
-        'jurusan_id'
+        'jurusan_id',
+        'guru_id',
+
+
     ];
 
     protected $casts = [
@@ -25,6 +31,12 @@ class MataPelajaran extends Model
     /**
      * Relationship: Mata Pelajaran dimiliki oleh Jurusan
      */
+    
+    public function gurus()
+    {
+        return $this->hasMany(Guru::class);
+    }
+
     public function jurusan()
     {
         return $this->belongsTo(Jurusan::class);

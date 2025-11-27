@@ -4,6 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\MataPelajaran;
+use App\Models\Kelas;
+use App\Models\Guru;
+use App\Models\Ruangan;
+use App\Models\PembagianRuangan;
 use Carbon\Carbon;
 
 class JadwalUjian extends Model
@@ -16,6 +21,7 @@ class JadwalUjian extends Model
         'mata_pelajaran_id',
         'kelas_id',
         'guru_id',
+        'ruangan_id',
         'tanggal_ujian',
         'jam_mulai',
         'jam_selesai',
@@ -61,16 +67,9 @@ class JadwalUjian extends Model
     /**
      * Get ruangan untuk jadwal ini
      */
-    public function ruangans()
+    public function ruangan()
     {
-        return $this->hasManyThrough(
-            Ruangan::class,
-            PembagianRuangan::class,
-            'jadwal_ujian_id',
-            'id',
-            'id',
-            'ruangan_id'
-        );
+        return $this->belongsTo(Ruangan::class);
     }
 
     /**
