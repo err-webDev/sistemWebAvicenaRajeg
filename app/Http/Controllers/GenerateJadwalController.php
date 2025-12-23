@@ -25,126 +25,157 @@ class GenerateJadwalController extends Controller
         $validated = $request->validate([
             'tanggal_mulai' => 'required|date',
             'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
-            'jam_mulai' => 'required',
+            'jam_mulai' => 'required', 
             'jenis_ujian' => 'required|in:UTS,UAS',
             'kelas_ids' => 'required|array',
-            'kelas_ids.*' => 'exists:kelas,id',
             'mata_pelajaran_ids' => 'required|array',
-            'mata_pelajaran_ids.*' => 'exists:mata_pelajarans,id',
         ]);
 
-        $tanggalMulai = Carbon::parse($validated['tanggal_mulai']);
-        $tanggalSelesai = Carbon::parse($validated['tanggal_selesai']);
-        $jamMulai = $validated['jam_mulai'];
-        $jenisUjian = $validated['jenis_ujian'];
+        // 1. DATA MASTER (Diacak supaya mapel awal tiap kelas beda-beda)
+        $allMapels = MataPelajaran::with('gurus')
+                        ->whereIn('id', $validated['mata_pelajaran_ids'])
+                        ->inRandomOrder() // PENTING: Acak urutan agar tidak semua kelas minta Penjas duluan
+                        ->get();
         
-        // Load relasi gurus untuk setiap mata pelajaran
-        $mataPelajarans = MataPelajaran::with('gurus')->whereIn('id', $validated['mata_pelajaran_ids'])->get();
         $kelasIds = $validated['kelas_ids'];
         $ruangans = Ruangan::where('status', 'Tersedia')->get();
 
-        if ($ruangans->isEmpty()) {
-            return back()->withErrors(['error' => 'Tidak ada ruangan yang tersedia.']);
+        if ($ruangans->count() < count($kelasIds)) {
+            return back()->withErrors(['error' => 'Jumlah ruangan kurang.']);
         }
 
-        $jadwalGenerated = [];
-        $currentDate = $tanggalMulai->copy();
-        $kelasIndex = 0;
+        // Mapping Ruangan Tetap
+        $mapKelasRuangan = [];
+        foreach ($kelasIds as $index => $kId) {
+            if (isset($ruangans[$index])) {
+                $mapKelasRuangan[$kId] = $ruangans[$index];
+            }
+        }
 
-        foreach ($mataPelajarans as $mapel) {
-            // Ambil guru pertama dari mata pelajaran
-            $guru = $mapel->gurus->first();
+        $jamMulaiInput = $validated['jam_mulai']; 
+        $jadwalGenerated = 0;
+
+        // --- MULAI LOGIKA PER KELAS ---
+        foreach ($kelasIds as $kelasId) {
             
-            // Lewati mata pelajaran yang belum punya guru
-            if (!$guru) {
-                continue;
-            }
+            // Siapkan daftar mapel yang harus diuji kelas ini
+            $pendingMapels = $allMapels->pluck('id')->toArray(); 
+            
+            $currDate = Carbon::parse($validated['tanggal_mulai']);
+            $ruanganTetap = $mapKelasRuangan[$kelasId];
 
-            foreach ($kelasIds as $kelasId) {
-                // Lewati akhir pekan (Minggu = 0, Sabtu = 6)
-                while ($currentDate->dayOfWeek == 0 || $currentDate->dayOfWeek == 6) {
-                    $currentDate->addDay();
-                }
-
-                if ($currentDate->greaterThan($tanggalSelesai)) {
-                    break 2; // Hentikan semua loop
-                }
-
-                $ruangan = $ruangans[$kelasIndex % $ruangans->count()];
-                $jamSelesai = Carbon::parse($jamMulai)->addMinutes($mapel->durasi_ujian)->format('H:i');
-
-                // Cek bentrok jadwal
-                $bentrok = JadwalUjian::where('tanggal_ujian', $currentDate->format('Y-m-d'))
-                    ->where('ruangan_id', $ruangan->id)
-                    ->where(function($q) use ($jamMulai, $jamSelesai) {
-                        $q->whereBetween('jam_mulai', [$jamMulai, $jamSelesai])
-                          ->orWhereBetween('jam_selesai', [$jamMulai, $jamSelesai])
-                          ->orWhere(function($q2) use ($jamMulai, $jamSelesai) {
-                              $q2->where('jam_mulai', '<=', $jamMulai)
-                                 ->where('jam_selesai', '>=', $jamSelesai);
-                          });
-                    })->exists();
-
-                if (!$bentrok) {
-                    // Sertakan guru_id saat membuat jadwal
-                    $jadwal = JadwalUjian::create([
-                        'mata_pelajaran_id' => $mapel->id,
-                        'kelas_id' => $kelasId,
-                        'ruangan_id' => $ruangan->id,
-                        'guru_id' => $guru->id, 
-                        'tanggal_ujian' => $currentDate->format('Y-m-d'),
-                        'jam_mulai' => $jamMulai,
-                        'jam_selesai' => $jamSelesai,
-                        'jenis_ujian' => $jenisUjian,
-                        'keterangan' => 'Generated automatically',
-                    ]);
-
-                    $jadwalGenerated[] = $jadwal;
-                }
-
-                $kelasIndex++;
+            // Loop Hari
+            while (count($pendingMapels) > 0) {
                 
-                // Pindah ke hari berikutnya setelah semua kelas untuk mapel ini dijadwalkan
-                if ($kelasIndex % count($kelasIds) == 0) {
-                    $currentDate->addDay();
+                // Cek Batas Tanggal
+                if ($currDate->gt(Carbon::parse($validated['tanggal_selesai']))) {
+                    break; 
                 }
+
+                // Skip Libur
+                if ($currDate->isWeekend()) {
+                    $currDate->addDay();
+                    continue;
+                }
+
+                // Reset Jam Mulai
+                $currTime = Carbon::parse($jamMulaiInput);
+                
+                // Konfigurasi Hari
+                if ($currDate->isFriday()) {
+                    $maxMapel = 2; 
+                    $jamPulang = '11:30'; 
+                } else {
+                    $maxMapel = 3; 
+                    $jamPulang = '15:00'; 
+                }
+
+                $mapelCountToday = 0;
+
+                // Loop Slot Waktu Harian
+                while ($mapelCountToday < $maxMapel && count($pendingMapels) > 0) {
+
+                    // Cek Jam Istirahat (10:00 - 10:30)
+                    if ($currTime->format('H:i') >= '10:00' && $currTime->format('H:i') < '10:30') {
+                        $currTime = Carbon::parse('10:30'); 
+                    }
+
+                    // Cek Jam Pulang
+                    if ($currTime->format('H:i') >= $jamPulang) {
+                        break; 
+                    }
+
+                    // --- CARI MAPEL YANG GURUNYA KOSONG ---
+                    $selectedMapel = null;
+                    $selectedGuru = null;
+                    $keyToRemove = null;
+
+                    foreach ($pendingMapels as $key => $mapelId) {
+                        $mapelObj = $allMapels->find($mapelId);
+                        $durasi = $mapelObj->durasi_ujian ?? 90;
+                        
+                        // Hitung waktu selesai calon ujian ini
+                        $startTest = $currTime->format('H:i');
+                        $endTest = $currTime->copy()->addMinutes($durasi)->format('H:i');
+                        
+                        // Cek Ketersediaan Guru
+                        foreach ($mapelObj->gurus as $guru) {
+                            
+                            // LOGIC BENTROK DIPERBAIKI (OVERLAP CHECK)
+                            // Logika: Bentrok jika (StartA < EndB) DAN (EndA > StartB)
+                            $guruBentrok = JadwalUjian::where('tanggal_ujian', $currDate->format('Y-m-d'))
+                                ->where('guru_id', $guru->id)
+                                ->where(function($q) use ($startTest, $endTest) {
+                                    $q->where('jam_mulai', '<', $endTest)
+                                      ->where('jam_selesai', '>', $startTest);
+                                })->exists();
+                            
+                            if (!$guruBentrok) {
+                                $selectedMapel = $mapelObj;
+                                $selectedGuru = $guru;
+                                $keyToRemove = $key;
+                                break 2; // Ketemu!
+                            }
+                        }
+                    }
+
+                    // --- EKSEKUSI ---
+                    if ($selectedMapel && $selectedGuru) {
+                        $durasi = $selectedMapel->durasi_ujian ?? 90;
+                        $jamSelesai = $currTime->copy()->addMinutes($durasi);
+
+                        JadwalUjian::create([
+                            'mata_pelajaran_id' => $selectedMapel->id,
+                            'kelas_id' => $kelasId,
+                            'ruangan_id' => $ruanganTetap->id,
+                            'guru_id' => $selectedGuru->id,
+                            'tanggal_ujian' => $currDate->format('Y-m-d'),
+                            'jam_mulai' => $currTime->format('H:i'),
+                            'jam_selesai' => $jamSelesai->format('H:i'),
+                            'jenis_ujian' => $validated['jenis_ujian'],
+                            'keterangan' => 'Auto Generated',
+                        ]);
+
+                        $jadwalGenerated++;
+                        unset($pendingMapels[$keyToRemove]);
+                        
+                        $currTime = $jamSelesai;
+                        $mapelCountToday++;
+
+                    } else {
+                        // Jika semua guru sibuk, geser 30 menit
+                        $currTime->addMinutes(30); 
+                    }
+                }
+                
+                $currDate->addDay();
             }
         }
 
-        if (empty($jadwalGenerated)) {
-            return back()->withErrors([
-                'error' => 'Tidak ada jadwal yang berhasil dibuat. Pastikan semua mata pelajaran yang dipilih sudah memiliki guru pengampu.'
-            ]);
+        if ($jadwalGenerated == 0) {
+            return back()->withErrors(['error' => 'Gagal generate.']);
         }
 
-        return redirect()->route('jadwal-ujian.index')
-            ->with('success', 'Berhasil generate ' . count($jadwalGenerated) . ' jadwal ujian.');
-    }
-
-    public function preview(Request $request)
-    {
-        $validated = $request->validate([
-            'tanggal_mulai' => 'required|date',
-            'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
-            'jam_mulai' => 'required',
-            'jenis_ujian' => 'required|in:UTS,UAS',
-            'kelas_ids' => 'required|array',
-            'mata_pelajaran_ids' => 'required|array',
-        ]);
-
-        // Untuk preview, Anda bisa load data lengkap termasuk guru
-        $mataPelajarans = MataPelajaran::with('gurus')->whereIn('id', $validated['mata_pelajaran_ids'])->get();
-        $kelasList = Kelas::whereIn('id', $validated['kelas_ids'])->get();
-        $ruangans = Ruangan::where('status', 'Tersedia')->get();
-
-        // Simulasi jadwal tanpa menyimpan (opsional)
-        // Di sini Anda bisa kirim data ke view untuk ditampilkan
-
-        return view('generate_jadwal.preview', compact(
-            'validated',
-            'mataPelajarans',
-            'kelasList',
-            'ruangans'
-        ));
+        return redirect()->route('jadwal-ujian.index')->with('success', 'Berhasil generate ' . $jadwalGenerated . ' jadwal. Periksa overlap aman.');
     }
 }

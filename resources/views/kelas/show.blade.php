@@ -41,26 +41,7 @@
                 </div>
             </div>
 
-            <div class="border-t pt-6">
-                <label class="text-sm font-semibold text-gray-500 mb-3 block">Daftar Siswa ({{ $kelas->siswas->count() }})</label>
-                @if($kelas->siswas->count() > 0)
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    @foreach($kelas->siswas as $siswa)
-                    <div class="p-3 bg-gray-50 rounded-lg border flex items-center space-x-3">
-                        <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
-                            <i class="fas fa-user text-purple-600"></i>
-                        </div>
-                        <div>
-                            <p class="font-semibold text-gray-800">{{ $siswa->nama }}</p>
-                            <p class="text-xs text-gray-500">NIS: {{ $siswa->nis }}</p>
-                        </div>
-                    </div>
-                    @endforeach
-                </div>
-                @else
-                <p class="text-gray-500 italic">Belum ada siswa</p>
-                @endif
-            </div>
+            
 
             <div class="flex justify-between items-center mt-8 pt-6 border-t">
                 <a href="{{ route('kelas.index') }}" class="px-6 py-3 border rounded-lg hover:bg-gray-100">

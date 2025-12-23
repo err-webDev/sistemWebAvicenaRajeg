@@ -8,23 +8,60 @@ use App\Models\Kelas;
 use App\Models\Ruangan;
 use App\Models\Guru;
 use Illuminate\Http\Request;
+use Carbon\Carbon;
 
 class JadwalUjianController extends Controller
 {
     public function index(Request $request)
     {
+        // 1. Siapkan Query Dasar
         $query = JadwalUjian::with(['mataPelajaran', 'kelas', 'ruangan', 'guru']);
 
-        if ($request->has('tanggal_ujian')) {
+        // 2. Terapkan Filter (jika ada input dari form search/filter)
+        if ($request->has('tanggal_ujian') && $request->tanggal_ujian != '') {
             $query->whereDate('tanggal_ujian', $request->tanggal_ujian);
         }
 
-        if ($request->has('kelas_id')) {
+        if ($request->has('kelas_id') && $request->kelas_id != '') {
             $query->where('kelas_id', $request->kelas_id);
         }
 
+        // 3. LOGIKA EXPORT / CETAK (Dari Tombol Dashboard)
+        if ($request->has('export')) {
+            $type = $request->get('export');
+            
+            // Ambil semua data (tanpa pagination) urut tanggal & jam
+            $allData = $query->orderBy('tanggal_ujian')->orderBy('jam_mulai')->get();
+
+            if ($type == 'guru') {
+                // Grouping data berdasarkan ID Guru
+                $groupedJadwal = $allData->groupBy('guru_id');
+                
+                return view('jadwal_ujian.jadwal-cetak-guru', compact('groupedJadwal', ));
+            }
+
+            if ($type == 'kelas') {
+                // Grouping data berdasarkan ID Kelas
+                $groupedJadwal = $allData->groupBy('kelas_id');
+                // Ambil detail kelas untuk judul halaman
+                $kelasData = Kelas::whereIn('id', $groupedJadwal->keys())->get()->keyBy('id');
+                
+                // Note: view menerima variabel 'kelas' sebagai detail kelas
+                return view('jadwal_ujian.jadwal-cetak-kelas', [
+                    'groupedJadwal' => $groupedJadwal, 
+                    'kelas' => $kelasData
+                ]);
+            }
+            
+            if ($type == 'absensi') {
+                // Gunakan template cetak biasa (list panjang) untuk absensi/berita acara
+                return view('jadwal_ujian.jadwal-cetak', ['jadwals' => $allData]);
+            }
+        }
+
+        // 4. Tampilan Web Biasa (Index List dengan Pagination)
         $jadwals = $query->orderBy('tanggal_ujian')->orderBy('jam_mulai')->paginate(15);
-        $kelas = Kelas::all();
+        $kelas = Kelas::all(); // Untuk dropdown filter di view index
         
         return view('jadwal_ujian.index', compact('jadwals', 'kelas'));
     }
@@ -70,7 +107,7 @@ class JadwalUjianController extends Controller
                   ->orWhereBetween('jam_selesai', [$validated['jam_mulai'], $validated['jam_selesai']])
                   ->orWhere(function($q2) use ($validated) {
                       $q2->where('jam_mulai', '<=', $validated['jam_mulai'])
-                         ->where('jam_selesai', '>=', $validated['jam_selesai']);
+                           ->where('jam_selesai', '>=', $validated['jam_selesai']);
                   });
             })->exists();
 
@@ -136,7 +173,7 @@ class JadwalUjianController extends Controller
                   ->orWhereBetween('jam_selesai', [$validated['jam_mulai'], $validated['jam_selesai']])
                   ->orWhere(function($q2) use ($validated) {
                       $q2->where('jam_mulai', '<=', $validated['jam_mulai'])
-                         ->where('jam_selesai', '>=', $validated['jam_selesai']);
+                           ->where('jam_selesai', '>=', $validated['jam_selesai']);
                   });
             })->exists();
 
@@ -157,5 +194,28 @@ class JadwalUjianController extends Controller
 
         return redirect()->route('jadwal-ujian.index')
             ->with('success', 'Jadwal ujian berhasil dihapus.');
+    }
+
+    // Method ini tetap ada jika Anda ingin tombol cetak manual biasa
+    public function cetak()
+    {
+        $jadwals = JadwalUjian::with(['mataPelajaran', 'guru', 'kelas', 'ruangan'])
+            ->orderBy('tanggal_ujian')
+            ->orderBy('jam_mulai')
+            ->get();
+
+        return view('jadwal_ujian.jadwal-cetak', compact('jadwals'));
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $count = JadwalUjian::count();
+        if ($count === 0) {
+            return redirect()->back()->with('error', 'Tidak ada jadwal ujian untuk dihapus.');
+        }
+
+        JadwalUjian::query()->delete();
+
+        return redirect()->back()->with('success', "Berhasil menghapus {$count} jadwal ujian.");
     }
 }

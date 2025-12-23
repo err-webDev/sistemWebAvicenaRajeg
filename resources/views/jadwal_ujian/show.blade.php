@@ -45,7 +45,7 @@
 
                 <div>
                     <label class="text-sm font-semibold text-gray-500">Ruangan</label>
-                    <p class="text-gray-800 font-medium">{{ $jadwalUjian->ruangan->nama_ruangan }} (Kapasitas: {{ $jadwalUjian->ruangan->kapasitas }})</p>
+                    <p class="text-gray-800 font-medium">{{ $jadwalUjian->ruangan->kode_ruangan }} - {{ $jadwalUjian->ruangan->nama_ruangan }} </p>
                 </div>
 
                 <div>
@@ -76,9 +76,6 @@
                     <i class="fas fa-arrow-left mr-2"></i>Kembali
                 </a>
                 <div class="flex space-x-3">
-                    <button onclick="window.print()" class="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600">
-                        <i class="fas fa-print mr-2"></i>Cetak
-                    </button>
                     <a href="{{ route('jadwal-ujian.edit', $jadwalUjian) }}" class="px-6 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600">
                         <i class="fas fa-edit mr-2"></i>Edit
                     </a>

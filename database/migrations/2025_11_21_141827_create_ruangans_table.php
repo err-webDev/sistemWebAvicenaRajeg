@@ -14,7 +14,6 @@ return new class extends Migration
             $table->string('nama_ruangan', 100);
             $table->integer('kapasitas');
             $table->string('lokasi', 100)->nullable();
-            $table->text('keterangan')->nullable();
             $table->enum('status', ['Tersedia', 'Penuh'])->default('Tersedia');
             $table->timestamps();
         });

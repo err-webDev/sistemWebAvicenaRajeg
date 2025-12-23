@@ -32,9 +32,9 @@ class Guru extends Model
      * Relationship: Guru mengawasi banyak Jadwal Ujian
      */
 
-    public function mataPelajaran()
+    public function mataPelajarans()
     {
-        return $this->belongsTo(MataPelajaran::class);
+        return $this->belongsToMany(MataPelajaran::class);
     }
 
     public function jadwalUjians()
@@ -57,7 +57,7 @@ class Guru extends Model
     {
         return $this->jadwalUjians()
                     ->whereDate('tanggal_ujian', today())
-                    ->with(['mataPelajaran', 'kelas', 'ruangans'])
+                    ->with(['mataPelajaran', 'kelas', 'ruangan'])
                     ->get();
     }
 

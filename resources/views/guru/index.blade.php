@@ -37,6 +37,7 @@
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mata Pelajaran</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Jenis Kelamin</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">No. Telp</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
@@ -45,33 +46,43 @@
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $gurus->firstItem() + $index }}</td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $guru->nip }}</td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ $guru->nama_lengkap }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $guru->mataPelajaran?->nama_mapel ?? '-' }}</td>
+                        
+                        <td class="px-6 py-4 text-sm text-gray-900">
+                            <div class="flex flex-wrap gap-1">
+                                @forelse($guru->mataPelajarans as $mapel)
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                        {{ $mapel->nama_mapel }}
+                                    </span>
+                                @empty
+                                    <span class="text-gray-400 italic text-xs">-</span>
+                                @endforelse
+                            </div>
+                        </td>
+
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $guru->jenis_kelamin == 'L' ? 'Laki-laki' : 'Perempuan' }}</td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $guru->no_telepon ?? '-' }}</td>
-                        <td class="px-6 py-4 relative">
-                        <!-- Form Hapus Tersembunyi -->
-                        <form action="{{ route('guru.destroy', $guru) }}" method="POST" class="hidden" id="del-{{ $guru->id }}">
-                            @csrf @method('DELETE')
-                        </form>
+                        
+                        <td class="px-6 py-4 relative text-right">
+                            <form action="{{ route('guru.destroy', $guru) }}" method="POST" class="hidden" id="del-{{ $guru->id }}">
+                                @csrf @method('DELETE')
+                            </form>
 
-                        <!-- Dropdown Trigger -->
-                        <button onclick="toggleActions(this)" class="text-slate-500 hover:text-slate-700 focus:outline-none">
-                            <i class="fas fa-ellipsis-v"></i>
-                        </button>
-
-                        <!-- Dropdown Menu -->
-                        <div class="absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-lg py-1 hidden z-10 border border-slate-200">
-                            <a href="{{ route('guru.show', $guru) }}" class="block px-4 py-2 text-sm text-blue-600 hover:bg-blue-50 hover:text-blue-800">
-                                <i class="fas fa-eye mr-2"></i> Lihat
-                            </a>
-                            <a href="{{ route('guru.edit', $guru) }}" class="block px-4 py-2 text-sm text-yellow-600 hover:bg-yellow-50 hover:text-yellow-800">
-                                <i class="fas fa-edit mr-2"></i> Edit
-                            </a>
-                            <button type="button" onclick="confirmDelete('del-{{ $guru->id }}')" class="w-full text-left block px-4 py-2 text-sm text-red-600 hover:bg-red-50 hover:text-red-800">
-                                <i class="fas fa-trash mr-2"></i> Hapus
+                            <button onclick="toggleActions(this)" class="text-slate-500 hover:text-slate-700 focus:outline-none">
+                                <i class="fas fa-ellipsis-v"></i>
                             </button>
-                        </div>
-                    </td>
+
+                            <div class="absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-lg py-1 hidden z-10 border border-slate-200 text-left">
+                                <a href="{{ route('guru.show', $guru) }}" class="block px-4 py-2 text-sm text-blue-600 hover:bg-blue-50 hover:text-blue-800">
+                                    <i class="fas fa-eye mr-2"></i> Lihat
+                                </a>
+                                <a href="{{ route('guru.edit', $guru) }}" class="block px-4 py-2 text-sm text-yellow-600 hover:bg-yellow-50 hover:text-yellow-800">
+                                    <i class="fas fa-edit mr-2"></i> Edit
+                                </a>
+                                <button type="button" onclick="confirmDelete('del-{{ $guru->id }}')" class="w-full text-left block px-4 py-2 text-sm text-red-600 hover:bg-red-50 hover:text-red-800">
+                                    <i class="fas fa-trash mr-2"></i> Hapus
+                                </button>
+                            </div>
+                        </td>
                     </tr>
                     @empty
                     <tr><td colspan="7" class="px-6 py-4 text-center text-gray-500">Tidak ada data guru</td></tr>

@@ -57,12 +57,7 @@
                 <span class="ml-3 font-medium">Mata Pelajaran</span>
             </a>
 
-<!--             <a href="{{ route('siswa.index') }}" class="group flex items-center px-4 py-3 rounded-xl transition-all duration-300 {{ request()->routeIs('siswa.*') ? 'bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 border border-purple-200' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
-                <div class="w-10 h-10 flex items-center justify-center rounded-lg {{ request()->routeIs('siswa.*') ? 'bg-white text-purple-600 shadow-sm' : 'text-gray-500 group-hover:bg-gray-100' }} transition-all">
-                    <i class="fas fa-user-graduate"></i>
-                </div>
-                <span class="ml-3 font-medium">Siswa</span>
-            </a> -->
+
 
             <a href="{{ route('guru.index') }}" class="group flex items-center px-4 py-3 rounded-xl transition-all duration-300 {{ request()->routeIs('guru.*') ? 'bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 border border-purple-200' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                 <div class="w-10 h-10 flex items-center justify-center rounded-lg {{ request()->routeIs('guru.*') ? 'bg-white text-purple-600 shadow-sm' : 'text-gray-500 group-hover:bg-gray-100' }} transition-all">

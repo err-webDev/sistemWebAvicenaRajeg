@@ -26,7 +26,7 @@ class KelasController extends Controller
             'nama_kelas' => 'required|string|max:50',
             'tingkat' => 'required|in:X,XI,XII',
             'jurusan_id' => 'required|exists:jurusans,id',
-            'tahun_ajaran' => 'required|string|max:20',
+            'kapasitas' => 'required|string'
         ]);
 
         Kelas::create($validated);
@@ -37,7 +37,7 @@ class KelasController extends Controller
 
     public function show(Kelas $kelas)
     {
-        $kelas->load('jurusan', 'siswas');
+        $kelas->load('jurusan');
         return view('kelas.show', compact('kelas'));
     }
 
@@ -53,7 +53,7 @@ class KelasController extends Controller
             'nama_kelas' => 'required|string|max:50',
             'tingkat' => 'required|in:X,XI,XII',
             'jurusan_id' => 'required|exists:jurusans,id',
-            'tahun_ajaran' => 'required|string|max:20',
+            'kapasitas' => 'required|string'
         ]);
 
         $kelas->update($validated);

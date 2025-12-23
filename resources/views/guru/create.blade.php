@@ -44,17 +44,22 @@
                         class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-500" required>
                 </div>
 
-                <!-- ✅ DIPERBAIKI: Ganti bidang_studi jadi pilih mata pelajaran -->
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Mata Pelajaran</label>
-                    <select name="mata_pelajaran_id" class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-500">
-                        <option value="">-- Pilih Mata Pelajaran --</option>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Mata Pelajaran yang Diampu</label>
+                    <div class="p-4 border rounded-lg bg-gray-50 max-h-60 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
                         @foreach($mataPelajarans as $mapel)
-                            <option value="{{ $mapel->id }}" {{ old('mata_pelajaran_id') == $mapel->id ? 'selected' : '' }}>
-                                {{ $mapel->nama_mapel }}
-                            </option>
+                            <label class="flex items-center space-x-3 cursor-pointer hover:bg-gray-100 p-2 rounded transition-colors">
+                                <input type="checkbox" name="mata_pelajaran_ids[]" value="{{ $mapel->id }}" 
+                                    class="form-checkbox h-5 w-5 text-purple-600 rounded focus:ring-purple-500"
+                                    {{ is_array(old('mata_pelajaran_ids')) && in_array($mapel->id, old('mata_pelajaran_ids')) ? 'checked' : '' }}>
+                                <div>
+                                    <span class="text-gray-800 font-medium block">{{ $mapel->nama_mapel }}</span>
+                                    <span class="text-gray-500 text-xs block">{{ $mapel->kode_mapel }}</span>
+                                </div>
+                            </label>
                         @endforeach
-                    </select>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">* Anda bisa memilih lebih dari satu mata pelajaran.</p>
                 </div>
 
                 <div>
@@ -70,10 +75,10 @@
                 </div>
             </div>
 
-            <div class="flex justify-end space-x-3 mt-8">
-                <a href="{{ route('guru.index') }}" class="px-6 py-3 border rounded-lg hover:bg-gray-100">Batal</a>
-                <button type="submit" class="px-6 py-3 bg-purple-500 text-white rounded-lg hover:bg-purple-600">
-                    <i class="fas fa-save mr-2"></i>Simpan
+            <div class="flex justify-end space-x-3 mt-8 pt-6 border-t">
+                <a href="{{ route('guru.index') }}" class="px-6 py-3 border rounded-lg hover:bg-gray-100 text-gray-600 font-medium">Batal</a>
+                <button type="submit" class="px-6 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white rounded-lg hover:shadow-lg transition-all font-medium">
+                    <i class="fas fa-save mr-2"></i>Simpan Data
                 </button>
             </div>
         </form>

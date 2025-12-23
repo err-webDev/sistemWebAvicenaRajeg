@@ -49,11 +49,7 @@
         <!-- Header Logo -->
         <div class="text-center mb-6">
             <div class="relative inline-flex items-center justify-center w-16 h-16 rounded-2xl shadow-lg">
-                <img 
-                    src="{{ Storage::url('logo.png') }}" 
-                    alt="Logo SMK Avicena" 
-                    class="w-10 h-10 object-contain"
-                >
+                <img src="{{ Storage::url('logo.png') }}" alt="Logo SMK Avicena" class="w-10 h-10 object-contain">
             </div>
             <h1 class="text-xl font-bold text-gray-800 mt-4">Sistem Penjadwalan Ujian</h1>
             <p class="text-sm text-gray-500">SMK Avicena</p>
@@ -82,7 +78,7 @@
                                 name="email"
                                 required
                                 value="{{ old('email') }}"
-                                placeholder="admin@avicena.sch.id"
+                                placeholder="admin@avicenarajeg"
                                 class="w-full px-4 py-2.5 pl-11 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 input-field"
                             >
                         </div>
@@ -116,7 +112,7 @@
             <!-- Footer -->
             <div class="bg-gray-50 px-6 py-3 text-center border-t border-gray-100">
                 <p class="text-xs text-gray-500">
-                    &copy; {{ date('Y') }} SMK Avicena
+                    &copy; {{ date('Y') }} SMK Avicena Rajeg. All rights reserved.
                 </p>
             </div>
         </div>

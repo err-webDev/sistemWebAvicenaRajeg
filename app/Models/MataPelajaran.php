@@ -19,9 +19,7 @@ class MataPelajaran extends Model
         'nama_mapel',
         'durasi_ujian',
         'jurusan_id',
-        'guru_id',
-
-
+        'jenis',
     ];
 
     protected $casts = [
@@ -29,14 +27,20 @@ class MataPelajaran extends Model
     ];
 
     /**
-     * Relationship: Mata Pelajaran dimiliki oleh Jurusan
+     * Relationship: Mata Pelajaran diampu oleh BANYAK Guru
+     * Perbaikan: Menggunakan belongsToMany, bukan hasMany
      */
-    
     public function gurus()
     {
-        return $this->hasMany(Guru::class);
+        // Parameter: ModelTujuan, NamaTabelPivot, FK_ModelIni, FK_ModelTujuan
+        return $this->belongsToMany(Guru::class, 'guru_mata_pelajaran', 'mata_pelajaran_id', 'guru_id')
+                    ->withTimestamps();
     }
 
+    /**
+     * Relationship: Mata Pelajaran dimiliki oleh Jurusan (Opsional)
+     * Jika null, berarti mapel umum
+     */
     public function jurusan()
     {
         return $this->belongsTo(Jurusan::class);
@@ -49,6 +53,8 @@ class MataPelajaran extends Model
     {
         return $this->hasMany(JadwalUjian::class);
     }
+
+    // --- Helper Methods (Tetap pertahankan, sudah bagus) ---
 
     /**
      * Get durasi dalam format jam:menit
@@ -64,28 +70,19 @@ class MataPelajaran extends Model
         return "{$minutes} menit";
     }
 
-    /**
-     * Scope untuk mata pelajaran umum (tanpa jurusan spesifik)
-     */
     public function scopeUmum($query)
     {
         return $query->whereNull('jurusan_id');
     }
 
-    /**
-     * Scope untuk mata pelajaran jurusan tertentu
-     */
     public function scopeByJurusan($query, $jurusanId)
     {
         return $query->where('jurusan_id', $jurusanId);
     }
 
-    /**
-     * Scope untuk pencarian
-     */
     public function scopeSearch($query, $search)
     {
         return $query->where('nama_mapel', 'like', "%{$search}%")
-                    ->orWhere('kode_mapel', 'like', "%{$search}%");
+                     ->orWhere('kode_mapel', 'like', "%{$search}%");
     }
 }

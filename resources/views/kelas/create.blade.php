@@ -37,8 +37,8 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Tahun Ajaran <span class="text-red-500">*</span></label>
-                    <input type="text" name="tahun_ajaran" value="{{ old('tahun_ajaran') }}" placeholder="2024/2025"
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Kapasitas <span class="text-red-500">*</span></label>
+                    <input type="text" name="kapasitas" value="{{ old('kapasitas') }}" placeholder="36"
                         class="w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-purple-500" required>
                 </div>
             </div>
